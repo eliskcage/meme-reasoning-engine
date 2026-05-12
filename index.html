@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEME REASONING ENGINE · v0.1</title>
+<style>
+  :root{
+    --night:#0d0d10; --paper:#f4eed8; --ink:#0a0a0a;
+    --yellow:#ffd400; --pink:#ff5cb6; --pred:#9aff7f; --pred-dim:#3aa05a;
+    --blood:#e63d3d; --cyan:#9af0ff; --dim:#7a7a7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#000;color:#fff;
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.5}
+  body{
+    background:
+      repeating-linear-gradient(0deg,transparent 0,transparent 2px,rgba(255,255,255,.012) 2px,rgba(255,255,255,.012) 3px),
+      radial-gradient(circle at 20% 10%,#1c0d2a 0,#000 60%);
+    min-height:100vh
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:32px 24px 80px}
+
+  /* HERO */
+  .hero{position:relative;background:var(--night);border:6px solid #000;
+    box-shadow:12px 12px 0 #000;padding:36px 32px;margin-bottom:28px}
+  .hero::before{content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);
+    background-size:5px 5px;pointer-events:none}
+  .hero h1{font-family:Impact,Haettenschweiler,sans-serif;font-size:54px;letter-spacing:.05em;
+    margin:0;line-height:1;text-shadow:5px 5px 0 var(--blood);position:relative;z-index:1}
+  .hero h1 span{color:var(--yellow);text-shadow:5px 5px 0 #000}
+  .hero .sub{margin:14px 0 0;color:var(--pred);font-family:"Courier New",monospace;
+    letter-spacing:.18em;font-size:13px;position:relative;z-index:1}
+  .hero .ver{position:absolute;top:18px;right:24px;background:var(--yellow);
+    color:#000;padding:6px 12px;font-family:Impact,sans-serif;letter-spacing:.18em;
+    font-size:13px;border:3px solid #000;box-shadow:3px 3px 0 var(--blood);
+    transform:rotate(3deg);z-index:2}
+  .hero p.lead{position:relative;z-index:1;margin:16px 0 0;color:#dfe9ff;max-width:780px}
+
+  /* SECTION HEADERS */
+  .h2{font-family:Impact,sans-serif;font-size:24px;letter-spacing:.2em;
+    margin:36px 0 16px;color:var(--yellow);
+    text-shadow:3px 3px 0 #000;border-bottom:4px dashed var(--pred);padding-bottom:8px}
+  .h2 .num{color:var(--blood);margin-right:10px;text-shadow:3px 3px 0 #000}
+
+  /* CARDS / PANELS */
+  .panel{background:var(--night);border:5px solid #000;box-shadow:8px 8px 0 #000;
+    padding:22px 24px;margin:0 0 22px;position:relative}
+
+  /* INPUT */
+  textarea.scene-input{width:100%;min-height:96px;background:#000;color:#fff;
+    border:3px solid var(--pred);padding:14px;font-family:"Courier New",monospace;
+    font-size:14px;resize:vertical;outline:none}
+  textarea.scene-input:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #000,0 0 0 5px var(--yellow)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+  .btn{font-family:Impact,sans-serif;letter-spacing:.16em;font-size:15px;
+    background:var(--yellow);color:#000;border:3px solid #000;padding:10px 18px;
+    cursor:pointer;box-shadow:4px 4px 0 var(--blood);transition:transform .08s}
+  .btn:hover{transform:translate(-1px,-1px)}
+  .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--blood)}
+  .btn.pink{background:var(--pink);color:#fff;text-shadow:2px 2px 0 #000;box-shadow:4px 4px 0 #000}
+  .btn.green{background:var(--pred);color:#000;box-shadow:4px 4px 0 #000}
+  .btn.ghost{background:#000;color:#fff;border-color:var(--pred);
+    box-shadow:4px 4px 0 var(--pred-dim)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{font-family:"Courier New",monospace;font-size:11px;
+    background:#000;color:var(--pred);border:2px solid var(--pred-dim);
+    padding:5px 9px;cursor:pointer;letter-spacing:.05em}
+  .chip:hover{background:var(--pred);color:#000}
+
+  /* VERDICT */
+  .verdict{min-height:120px;display:flex;flex-direction:column;justify-content:center;
+    background:#000;border:4px solid var(--pred);padding:18px;position:relative}
+  .verdict.confused{border-color:var(--pink);background:#160117}
+  .verdict.empty{border-color:#222;background:#0a0a0a;color:#555}
+  .verdict .vlabel{font-family:Impact,sans-serif;letter-spacing:.22em;font-size:12px;
+    color:var(--pred);margin-bottom:8px}
+  .verdict.confused .vlabel{color:var(--pink)}
+  .verdict.empty .vlabel{color:#444}
+  .declared{display:flex;align-items:center;gap:18px}
+  .declared img{width:128px;height:128px;object-fit:cover;border:4px solid #000;
+    box-shadow:4px 4px 0 var(--yellow);background:#0a0a0a}
+  .declared .name{font-family:Impact,sans-serif;font-size:30px;letter-spacing:.1em;
+    color:#fff;text-shadow:3px 3px 0 var(--blood);line-height:1}
+  .declared .meta{font-family:"Courier New",monospace;font-size:12px;color:var(--cyan);
+    margin-top:8px;letter-spacing:.04em}
+  .conf-bar{margin-top:10px;height:10px;background:#000;border:2px solid #000;width:280px}
+  .conf-bar > div{height:100%;background:var(--yellow);transition:width .3s}
+  .verdict.confused .conf-bar > div{background:var(--pink)}
+
+  /* CONFUSED TRIAD */
+  .triad-prompt{margin-bottom:14px}
+  .triad-prompt .ask{font-family:Impact,sans-serif;font-size:22px;letter-spacing:.12em;
+    color:var(--pink);text-shadow:3px 3px 0 #000;margin-bottom:6px}
+  .triad-prompt .why{font-size:12px;color:#ffd9ef;font-style:italic}
+  .triad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .tcard{background:#000;border:4px solid #333;padding:12px;cursor:pointer;
+    transition:transform .08s,border-color .15s}
+  .tcard:hover{transform:translate(-1px,-2px);border-color:var(--yellow);
+    box-shadow:4px 4px 0 var(--pink)}
+  .tcard img{width:100%;height:140px;object-fit:cover;border:3px solid #000;
+    background:#0a0a0a}
+  .tcard .glyph{font-size:22px;color:var(--pred);text-align:center;margin-top:8px}
+  .tcard .tname{font-family:Impact,sans-serif;font-size:15px;letter-spacing:.08em;
+    color:#fff;text-align:center;margin-top:4px;text-shadow:2px 2px 0 #000}
+  .tcard .feat{font-family:"Courier New",monospace;font-size:10px;color:#888;
+    text-align:center;margin-top:4px}
+  .tcard .score{font-family:"Courier New",monospace;font-size:11px;color:var(--cyan);
+    text-align:center;margin-top:2px}
+
+  /* HISTORY */
+  .history{max-height:240px;overflow-y:auto;background:#000;border:3px solid #222;
+    padding:10px;font-family:"Courier New",monospace;font-size:12px}
+  .hentry{display:flex;align-items:center;gap:10px;padding:6px 4px;
+    border-bottom:1px dashed #222}
+  .hentry .time{color:#555;width:74px;flex-shrink:0}
+  .hentry .tag{padding:1px 6px;font-family:Impact,sans-serif;font-size:10px;
+    letter-spacing:.12em;border:1px solid;width:80px;text-align:center;flex-shrink:0}
+  .hentry .tag.conf{color:var(--pred);border-color:var(--pred)}
+  .hentry .tag.confu{color:var(--pink);border-color:var(--pink)}
+  .hentry .tag.user{color:var(--yellow);border-color:var(--yellow)}
+  .hentry .htext{color:#ccc;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hentry .hmeme{color:#fff;font-family:Impact,sans-serif;letter-spacing:.08em}
+
+  /* GRAPH */
+  .graph-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;
+    font-family:"Courier New",monospace;font-size:12px;color:#ccc}
+  .graph-tools .legend{display:inline-flex;align-items:center;gap:5px}
+  .graph-tools .lswatch{display:inline-block;width:22px;height:0}
+  .graph-svg{display:block;width:100%;height:560px;background:#0a0a0a;
+    border:4px solid #000;cursor:grab}
+  .graph-svg:active{cursor:grabbing}
+  .node-img{transition:filter .15s}
+  .node-img.drag-from{filter:drop-shadow(0 0 12px var(--yellow))}
+  .node-img.drop-target{filter:drop-shadow(0 0 12px var(--pink))}
+
+  /* MODAL */
+  .op-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;
+    align-items:center;justify-content:center;z-index:1000}
+  .op-modal.show{display:flex}
+  .op-modal .box{background:var(--night);border:5px solid var(--pink);
+    box-shadow:10px 10px 0 #000;padding:28px;max-width:520px;width:90%}
+  .op-modal h3{font-family:Impact,sans-serif;font-size:22px;letter-spacing:.12em;
+    margin:0 0 6px;color:var(--pink);text-shadow:2px 2px 0 #000}
+  .op-modal p{margin:0 0 14px;color:#dfe9ff;font-size:13px}
+  .op-modal .pair{display:flex;align-items:center;gap:14px;justify-content:center;
+    margin:14px 0;padding:12px;background:#000;border:2px dashed var(--pred-dim)}
+  .op-modal .pair img{width:74px;height:74px;object-fit:cover;border:3px solid #000;
+    box-shadow:2px 2px 0 var(--yellow)}
+  .op-modal .pair .qmark{font-family:Impact,sans-serif;font-size:32px;
+    color:var(--yellow);text-shadow:2px 2px 0 var(--blood)}
+  .op-modal .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .op-modal .ops .opb{background:var(--yellow);color:#000;border:3px solid #000;
+    padding:10px 6px;font-family:Impact,sans-serif;letter-spacing:.12em;font-size:13px;
+    cursor:pointer;box-shadow:3px 3px 0 var(--pink)}
+  .op-modal .ops .opb:hover{transform:translate(-1px,-1px)}
+  .op-modal .ops .opb.pink{background:var(--pink);color:#fff;text-shadow:2px 2px 0 #000}
+  .op-modal .ops .opb.green{background:var(--pred);color:#000}
+  .op-modal .ops .opb.blood{background:var(--blood);color:#fff}
+  .op-modal .ops .opb.cyan{background:var(--cyan);color:#000}
+  .op-modal .ops .opb.white{background:#eee;color:#000}
+  .op-modal .cancel{display:block;margin:8px auto 0;background:#000;color:#fff;
+    border:2px solid #444;padding:8px 18px;font-family:"Courier New",monospace;
+    cursor:pointer}
+
+  /* FOOTER TOOLS */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:18px;
+    border-top:3px dashed #222}
+  .small{font-size:11px;color:#888;font-family:"Courier New",monospace}
+
+  /* responsive */
+  @media (max-width:720px){
+    .hero h1{font-size:36px;text-shadow:3px 3px 0 var(--blood)}
+    .triad{grid-template-columns:1fr}
+    .declared img{width:96px;height:96px}
+    .declared .name{font-size:22px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ───── HERO ───── -->
+  <div class="hero">
+    <span class="ver">v0.1</span>
+    <h1>MEME <span>REASONING</span><br>ENGINE.</h1>
+    <p class="sub">SHAPE-EYE · OUTPUT LAYER · NODE-PAIRING GRAMMAR</p>
+    <p class="lead">
+      Describe a scene below. If the engine is confident, it declares a meme. If it is
+      <strong>confused</strong> — three dissimilar candidates land within a single
+      band &mdash; it shows you three picks and asks. Click one. The engine learns the
+      <em>vibe.</em> Drag any meme on the graph onto another to teach the engine how
+      they relate: <strong>BECAUSE · AFTER · DESPITE · BUT NOT · IF/THEN · WHILE.</strong>
+    </p>
+  </div>
+
+  <!-- ───── INPUT ───── -->
+  <h2 class="h2"><span class="num">01</span> WHAT IS THE SCENE</h2>
+  <div class="panel">
+    <textarea id="scene-input" class="scene-input" placeholder="describe the scene — one sentence is enough. example: 'two old soldiers grip each other's biceps in the jungle, agreement made, then a fireball detonates behind them'"></textarea>
+    <div class="row">
+      <button id="submit-btn" class="btn">&#9656; ASK THE ENGINE</button>
+      <button id="random-btn" class="btn ghost">RANDOM EXAMPLE</button>
+      <span class="small">history persists locally · drag nodes on the graph below to pair memes</span>
+    </div>
+    <div class="chips" id="examples"></div>
+  </div>
+
+  <!-- ───── VERDICT ───── -->
+  <h2 class="h2"><span class="num">02</span> WHAT THE ENGINE SEES</h2>
+  <div id="verdict" class="verdict empty">
+    <div class="vlabel">AWAITING SCENE</div>
+    <div style="font-style:italic">type something above. the engine will declare, or ask you.</div>
+  </div>
+
+  <!-- ───── HISTORY ───── -->
+  <h2 class="h2"><span class="num">03</span> WHAT IT HAS LEARNED</h2>
+  <div class="panel">
+    <div class="history" id="history">
+      <div class="hentry"><span class="time">--:--:--</span><span class="tag">EMPTY</span><span class="htext">no scenes yet</span></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <span class="small" id="hstats">0 scenes · 0 declarations · 0 edges</span>
+    </div>
+  </div>
+
+  <!-- ───── GRAPH ───── -->
+  <h2 class="h2"><span class="num">04</span> THE MEME BRAIN</h2>
+  <div class="panel">
+    <div class="graph-tools">
+      <span><strong>EDGES:</strong></span>
+      <span class="legend"><span class="lswatch" style="border-top:3px solid #5a5a5a"></span>co-occur (auto)</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px solid var(--pink)"></span>BECAUSE</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px solid var(--yellow)"></span>AFTER</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px dashed var(--pred)"></span>DESPITE</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px dashed var(--blood)"></span>BUT NOT</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px solid #fff"></span>IF / THEN</span>
+      <span class="legend"><span class="lswatch" style="border-top:3px dotted var(--cyan)"></span>WHILE</span>
+      <span style="flex:1"></span>
+      <button id="reheat-btn" class="btn ghost" style="padding:6px 12px;font-size:12px">REHEAT LAYOUT</button>
+    </div>
+    <svg id="graph" class="graph-svg" viewBox="0 0 1100 560" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="small" style="margin-top:8px">
+      <strong>HOW TO USE:</strong> press-and-drag a meme image, drop it onto another meme &mdash;
+      a small dialog appears asking how the two relate. Click an edge label to delete it.
+    </div>
+  </div>
+
+  <!-- ───── TOOLBAR ───── -->
+  <div class="toolbar">
+    <button id="export-btn" class="btn green">EXPORT GRAPH (JSON)</button>
+    <button id="import-btn" class="btn ghost">IMPORT JSON</button>
+    <button id="clear-btn" class="btn pink">CLEAR ALL</button>
+    <span style="flex:1"></span>
+    <span class="small">apache 2.0 · self-contained · localStorage[mre.v0.1.state]</span>
+  </div>
+
+</div>
+
+<!-- ─── OPERATOR MODAL ─── -->
+<div id="op-modal" class="op-modal">
+  <div class="box">
+    <h3>HOW DO THESE TWO MEMES RELATE?</h3>
+    <p>Choose the operator. The edge will be labelled and added to the brain.</p>
+    <div class="pair" id="op-pair">
+      <img id="op-from" src="" alt="">
+      <span class="qmark">?</span>
+      <img id="op-to" src="" alt="">
+    </div>
+    <div class="ops">
+      <button class="opb pink"  data-op="BECAUSE">BECAUSE</button>
+      <button class="opb"       data-op="AFTER">AFTER</button>
+      <button class="opb green" data-op="DESPITE">DESPITE</button>
+      <button class="opb blood" data-op="BUT NOT">BUT NOT</button>
+      <button class="opb white" data-op="IF/THEN">IF / THEN</button>
+      <button class="opb cyan"  data-op="WHILE">WHILE</button>
+    </div>
+    <button class="cancel" id="op-cancel">cancel</button>
+  </div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────────
+   MEME REASONING ENGINE · v0.1
+   - vocabulary inlined for file:// safety; mirrored in memes.json
+   - reasoning: keyword + scene-class scoring, sigmoid-normalised
+   - confused trigger: top three candidates within band → ask user
+   - user pick = max-dissimilarity over (shape, scene, motion, tier)
+   - graph: hand-rolled force layout, drag-to-pair makes typed edges
+   - state: localStorage["mre.v0.1.state"]
+   ────────────────────────────────────────────────────────────── */
+
+const MEMES = [
+  {id:"explosion_cat", name:"explosion cat", shape:"triangle", glyph:"△", image:"meme_images/explosion_cat.jpg", scene:"action_burst", body:"any", motion:"burst", brightness:"any", keywords:["boom","explosion","blast","fire"], tier:"small"},
+  {id:"explosion_medium", name:"medium explosion cat", shape:"triangle", glyph:"△", image:"meme_images/explosion_medium.gif", scene:"action_burst", body:"any", motion:"burst", brightness:"bright", keywords:["fire","blast","explode","boom","big"], tier:"medium"},
+  {id:"explosion_big", name:"nuclear explosion", shape:"triangle", glyph:"△", image:"meme_images/explosion_big.jpg", scene:"action_burst", body:"any", motion:"burst", brightness:"spike", keywords:["nuke","nuclear","massive","devastate","mushroom"], tier:"big"},
+  {id:"kung_fu_light", name:"kung fu master pleased", shape:"hexagon", glyph:"⬡", image:"meme_images/kung_fu_master_pleased.webp", scene:"action_burst", body:"solo", motion:"moderate", brightness:"any", keywords:["kung","martial","stance","pose","sensei","master","dojo","form","ready","calm"], tier:"small"},
+  {id:"kung_fu_heavy", name:"kung fu heavy", shape:"star", glyph:"★", image:"meme_images/kung_fu.webp", scene:"violence", body:"pair", motion:"burst", brightness:"any", keywords:["kick","punch","throw","slam","fight","strike","fist","shaolin","warrior","impact"], tier:"medium"},
+  {id:"quagmire_giggedy", name:"quagmire giggedy", shape:"ellipse", glyph:"⬭", image:"meme_images/quagmire_giggedy.gif", scene:"intimate", body:"pair", motion:"gentle", brightness:"any", keywords:["sexy","kiss","seduce","passion","desire","horny","caress","lingerie","cleavage","foreplay","boobs","tits"], tier:"raw"},
+  {id:"ha_gey", name:"ha gey ken jeong", shape:"triangle", glyph:"△", image:"meme_images/ha_gey.gif", scene:"intimate", body:"pair", motion:"moderate", brightness:"bright", keywords:["gay","homosexual","obvious","admit","bromance"], tier:"raw"},
+  {id:"y_r_u_gae", name:"y r u gae", shape:"ellipse", glyph:"⬭", image:"meme_images/y_r_u_gae.webp", scene:"intimate", body:"pair", motion:"gentle", brightness:"bright", keywords:["love","brother","man","together","partner","close","need","bromance"], tier:"raw"},
+  {id:"u_r_gey", name:"u r gey", shape:"ellipse", glyph:"⬭", image:"meme_images/u_r_gey.webp", scene:"intimate", body:"pair", motion:"gentle", brightness:"normal", keywords:["gey","love","feelings","admit","homo","bromance"], tier:"raw"},
+  {id:"betrayal", name:"betrayal", shape:"triangle", glyph:"△", image:"meme_images/betrayal.jpg", scene:"reveal", body:"pair", motion:"moderate", brightness:"any", keywords:["betray","traitor","trusted","believed","sold","liar","lied","stab","back"], tier:"standard"},
+  {id:"father_son", name:"father and son", shape:"star", glyph:"★", image:"meme_images/father_son.jpg", scene:"two_shot", body:"pair", motion:"gentle", brightness:"bright", keywords:["father","son","dad","boy","proud","generation","family","legacy","heir"], tier:"standard"},
+  {id:"epic_handshake", name:"epic handshake", shape:"square", glyph:"▢", image:"meme_images/epic_handshake.jpg", scene:"two_shot", body:"pair", motion:"still", brightness:"any", keywords:["handshake","agree","alliance","grip","bicep","arms","together","allies","pact","accord","partner","deal","brother"], tier:"standard"},
+  {id:"stop_annoying_me", name:"stop annoying me", shape:"square", glyph:"▢", image:"meme_images/stop_annoying_me.jpg", scene:"dialogue", body:"solo", motion:"still", brightness:"normal", keywords:["stop","annoying","enough","quiet","shut","leave","alone","go","away"], tier:"standard"},
+  {id:"confused_math_lady", name:"confused math lady", shape:"circle", glyph:"◯", image:"meme_images/confused_math_lady.jpg", scene:"dialogue", body:"solo", motion:"still", brightness:"normal", keywords:["what","how","why","confused","calculate","figure","math","trying"], tier:"standard"},
+  {id:"very_confused", name:"very confused", shape:"circle", glyph:"◯", image:"meme_images/very_confused.webp", scene:"dialogue", body:"solo", motion:"still", brightness:"normal", keywords:["huh","wait","really","seriously","makes","no","sense","contradicting","nonsense","baffled","perplexed","dumbfounded","wtf"], tier:"standard"},
+  {id:"thats_racist", name:"thats racist", shape:"triangle", glyph:"△", image:"meme_images/thats_racist.webp", scene:"dialogue", body:"any", motion:"still", brightness:"any", keywords:["racist","race","black","white","color","minority","ghetto","jungle","tribe","negotiate","homie"], tier:"raw"},
+];
+
+const MEMES_BY_ID = Object.fromEntries(MEMES.map(m => [m.id, m]));
+
+const SCENE_TOKENS = {
+  action_burst: ["boom","explode","fire","crash","blow","impact","smash","detonate","blast"],
+  violence:     ["fight","kick","punch","kill","blood","shoot","stab","hit","attack","strike","throw"],
+  intimate:     ["kiss","sex","naked","bed","seduce","horny","passion","intimate","make out","strip"],
+  two_shot:     ["together","partner","pair","meeting","grip","handshake","both","standing"],
+  dialogue:     ["said","talk","conversation","tell","speak","say","ask","argue","yell"],
+  reveal:       ["turns out","reveal","actually","all along","twist","discovers","betray","secret"],
+};
+
+const EXAMPLES = [
+  "Two old soldiers grip each other's biceps in the jungle, agreement made.",
+  "She trusted him. He sold her out to the bad guys at the last second.",
+  "A man squints, shakes his head — this story makes no sense to him.",
+  "Sensei in his dojo, perfect form, holds the stance.",
+  "A fireball detonates behind the hero as he walks away in slow motion.",
+  "Two men in a bedroom, candles lit, hands moving slowly.",
+  "Father puts his hand on his son's shoulder, beaming with pride at the graduation.",
+  "Body throws, broken glass, a flying kick lands square in the chest.",
+  "She tells the kid to stop, leave her alone, go away — already.",
+  "A boyfriend kisses his girlfriend on the beach, sunset, intimate, slow.",
+];
+
+const OP_STYLES = {
+  "BECAUSE":  { color:"#ff5cb6", dash:"none",   width:3.5 },
+  "AFTER":    { color:"#ffd400", dash:"none",   width:3.5 },
+  "DESPITE":  { color:"#9aff7f", dash:"7,5",    width:3.5 },
+  "BUT NOT":  { color:"#e63d3d", dash:"7,5",    width:3.5 },
+  "IF/THEN":  { color:"#ffffff", dash:"none",   width:3.0 },
+  "WHILE":    { color:"#9af0ff", dash:"2,5",    width:3.0 },
+  "co_occur": { color:"#5a5a5a", dash:"none",   width:2.0 },
+};
+
+/* ─────────────────────────────────────────────────────────────
+   STATE
+   ───────────────────────────────────────────────────────────── */
+const STATE_KEY = "mre.v0.1.state";
+let STATE = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { history: [], edges: [], lastDeclared: null };
+}
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(STATE)); } catch (e) {}
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCORING
+   ───────────────────────────────────────────────────────────── */
+function scoreMeme(scene, meme) {
+  const text = scene.toLowerCase();
+  let raw = 0;
+  for (const k of meme.keywords) {
+    const re = new RegExp("\\b" + escapeRe(k.toLowerCase()) + "\\b");
+    if (re.test(text)) raw += 1.0;
+  }
+  const stoks = SCENE_TOKENS[meme.scene] || [];
+  for (const t of stoks) {
+    if (text.includes(t)) raw += 0.4;
+  }
+  // sigmoid-ish normalisation
+  return 1 - Math.exp(-raw / 2.0);
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+function classifyScene(scene) {
+  const scored = MEMES.map(m => ({ meme: m, score: scoreMeme(scene, m) }))
+                      .sort((a,b) => b.score - a.score);
+  // top-3 within 0.12 of leader → confused
+  const top = scored[0].score;
+  if (top < 0.20) {
+    return { mode: "unknown", scored: scored.slice(0, 6) };
+  }
+  const band = scored.filter(s => s.score >= top - 0.12 && s.score > 0.10);
+  if (band.length >= 3) {
+    const picks = pickDissimilar(band, 3);
+    return { mode: "confused", picks: picks, scored: scored.slice(0, 6) };
+  }
+  return { mode: "confident", pick: scored[0], scored: scored.slice(0, 6) };
+}
+
+function pickDissimilar(band, k) {
+  // greedy: start with top; pick the next that maximises feature-distance to picked
+  const features = m => [m.meme.shape, m.meme.scene, m.meme.motion, m.meme.tier];
+  const picks = [band[0]];
+  const pool = band.slice(1);
+  while (picks.length < k && pool.length > 0) {
+    let bestIdx = -1, bestDist = -1;
+    for (let i = 0; i < pool.length; i++) {
+      const fa = features(pool[i]);
+      let dist = 0;
+      for (const p of picks) {
+        const fp = features(p);
+        for (let j = 0; j < fa.length; j++) if (fa[j] !== fp[j]) dist++;
+      }
+      if (dist > bestDist) { bestDist = dist; bestIdx = i; }
+    }
+    picks.push(pool[bestIdx]);
+    pool.splice(bestIdx, 1);
+  }
+  return picks;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   VERDICT RENDERING
+   ───────────────────────────────────────────────────────────── */
+const $verdict = document.getElementById("verdict");
+
+function renderVerdict(scene, result) {
+  if (result.mode === "unknown") {
+    $verdict.className = "verdict empty";
+    $verdict.innerHTML = `
+      <div class="vlabel">NO MATCH</div>
+      <div style="font-style:italic;color:#aaa">
+        Nothing in the vocabulary scored above the floor. Add a meme to the canon, or
+        rephrase using one of the example tropes.
+      </div>`;
+    return;
+  }
+  if (result.mode === "confident") {
+    const m = result.pick.meme;
+    const conf = result.pick.score;
+    $verdict.className = "verdict";
+    $verdict.innerHTML = `
+      <div class="vlabel">CONFIDENT &middot; ${pct(conf)} &middot; ${m.shape}</div>
+      <div class="declared">
+        <img src="${m.image}" alt="">
+        <div>
+          <div class="name">${m.name.toUpperCase()}</div>
+          <div class="meta">${m.glyph} ${m.scene} · body ${m.body} · motion ${m.motion} · tier ${m.tier}</div>
+          <div class="conf-bar"><div style="width:${(conf*100).toFixed(0)}%"></div></div>
+          <div style="margin-top:8px">
+            <button class="btn green" id="accept-btn">ACCEPT</button>
+            <button class="btn ghost" id="reject-btn">REJECT — SHOW ME 3</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("accept-btn").onclick = () => acceptDeclaration(scene, m, conf, "confident");
+    document.getElementById("reject-btn").onclick = () => {
+      // force a confused-3 from the next-best dissimilar set
+      const band = result.scored.filter(s => s.score > 0.05).slice(0, 6);
+      const picks = pickDissimilar(band, 3);
+      renderConfused(scene, picks);
+    };
+    return;
+  }
+  if (result.mode === "confused") {
+    renderConfused(scene, result.picks);
+  }
+}
+
+function renderConfused(scene, picks) {
+  $verdict.className = "verdict confused";
+  $verdict.innerHTML = `
+    <div class="vlabel">CONFUSED &middot; THREE VIBES IN ONE BAND</div>
+    <div class="triad-prompt">
+      <div class="ask">I'M CONFUSED. WHICH OF THESE FITS?</div>
+      <div class="why">picked for maximum dissimilarity over shape × scene × motion × tier &mdash; your click teaches the engine which <em>vibe</em> the scene actually has</div>
+    </div>
+    <div class="triad">
+      ${picks.map((p, i) => `
+        <div class="tcard" data-idx="${i}">
+          <img src="${p.meme.image}" alt="">
+          <div class="glyph">${p.meme.glyph}</div>
+          <div class="tname">${p.meme.name.toUpperCase()}</div>
+          <div class="feat">${p.meme.shape} · ${p.meme.scene} · ${p.meme.motion} · ${p.meme.tier}</div>
+          <div class="score">candidate score: ${pct(p.score)}</div>
+        </div>`).join("")}
+    </div>`;
+  document.querySelectorAll(".tcard").forEach(card => {
+    card.onclick = () => {
+      const idx = parseInt(card.dataset.idx);
+      const chosen = picks[idx];
+      acceptDeclaration(scene, chosen.meme, chosen.score, "user_pick");
+    };
+  });
+}
+
+function pct(x) { return (x*100).toFixed(0) + "%"; }
+
+/* ─────────────────────────────────────────────────────────────
+   ACCEPT — log + co-occur edge to last declared
+   ───────────────────────────────────────────────────────────── */
+function acceptDeclaration(scene, meme, conf, source) {
+  const ts = Date.now();
+  STATE.history.push({ ts, scene, memeId: meme.id, conf, source });
+  if (STATE.lastDeclared && STATE.lastDeclared !== meme.id) {
+    addEdge(STATE.lastDeclared, meme.id, "co_occur", 1);
+  }
+  STATE.lastDeclared = meme.id;
+  saveState();
+  renderHistory();
+  layoutAddMissing();
+  drawGraph();
+
+  // bottom verdict: show what was accepted
+  $verdict.className = "verdict";
+  $verdict.innerHTML = `
+    <div class="vlabel">ACCEPTED &middot; ${source === "user_pick" ? "USER PICK" : "AUTO"} &middot; ${pct(conf)}</div>
+    <div class="declared">
+      <img src="${meme.image}" alt="">
+      <div>
+        <div class="name">${meme.name.toUpperCase()}</div>
+        <div class="meta">added to history · co-occur edge linked to previous declaration if any</div>
+        <div style="margin-top:8px">
+          <button class="btn ghost" onclick="document.getElementById('scene-input').value='';document.getElementById('scene-input').focus()">NEXT SCENE</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HISTORY
+   ───────────────────────────────────────────────────────────── */
+function renderHistory() {
+  const $h = document.getElementById("history");
+  if (STATE.history.length === 0) {
+    $h.innerHTML = `<div class="hentry"><span class="time">--:--:--</span><span class="tag">EMPTY</span><span class="htext">no scenes yet</span></div>`;
+  } else {
+    const rows = STATE.history.slice().reverse().slice(0, 40).map(h => {
+      const m = MEMES_BY_ID[h.memeId];
+      const t = new Date(h.ts);
+      const time = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+      const tagCls = h.source === "user_pick" ? "user" : (h.source === "confused" ? "confu" : "conf");
+      const tagLbl = h.source === "user_pick" ? "USER" : "AUTO";
+      return `<div class="hentry">
+        <span class="time">${time}</span>
+        <span class="tag ${tagCls}">${tagLbl}</span>
+        <span class="htext">"${escapeHtml(h.scene)}" → <span class="hmeme">${m ? m.name.toUpperCase() : h.memeId}</span> (${pct(h.conf)})</span>
+      </div>`;
+    });
+    $h.innerHTML = rows.join("");
+  }
+  document.getElementById("hstats").textContent =
+    `${STATE.history.length} scene${STATE.history.length===1?"":"s"} · ${STATE.history.length} declaration${STATE.history.length===1?"":"s"} · ${STATE.edges.length} edge${STATE.edges.length===1?"":"s"}`;
+}
+function pad(n){ return n<10 ? "0"+n : ""+n; }
+function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ─────────────────────────────────────────────────────────────
+   EDGES
+   ───────────────────────────────────────────────────────────── */
+function addEdge(fromId, toId, op, w) {
+  // merge with existing edge of same pair+op (undirected for co_occur; directed for typed)
+  const existing = STATE.edges.find(e =>
+    e.op === op &&
+    ((e.from === fromId && e.to === toId) ||
+     (op === "co_occur" && e.from === toId && e.to === fromId))
+  );
+  if (existing) {
+    existing.weight += w;
+  } else {
+    STATE.edges.push({ from: fromId, to: toId, op: op, weight: w });
+  }
+  saveState();
+}
+function removeEdge(idx) {
+  STATE.edges.splice(idx, 1);
+  saveState();
+  drawGraph();
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GRAPH LAYOUT
+   ───────────────────────────────────────────────────────────── */
+const GW = 1100, GH = 560;
+const nodes = MEMES.map((m, i) => {
+  const angle = (i / MEMES.length) * Math.PI * 2;
+  return {
+    id: m.id,
+    x: GW/2 + Math.cos(angle) * 180 + Math.random()*40,
+    y: GH/2 + Math.sin(angle) * 140 + Math.random()*40,
+    vx: 0, vy: 0,
+    pinned: false
+  };
+});
+const nodesById = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+function layoutAddMissing() { /* no-op since all memes pre-loaded; reserved for future canon growth */ }
+
+const REPEL = 6800, SPRING_K = 0.012, REST = 110, CENTER = 0.005, DAMP = 0.86;
+
+function step() {
+  for (const n of nodes) { n.fx = 0; n.fy = 0; }
+  // repulsion (all pairs)
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d2 = dx*dx + dy*dy + 0.5;
+      const d  = Math.sqrt(d2);
+      const f  = REPEL / d2;
+      a.fx -= (f * dx) / d;
+      a.fy -= (f * dy) / d;
+      b.fx += (f * dx) / d;
+      b.fy += (f * dy) / d;
+    }
+  }
+  // spring forces
+  for (const e of STATE.edges) {
+    const a = nodesById[e.from], b = nodesById[e.to];
+    if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d  = Math.sqrt(dx*dx + dy*dy) + 0.1;
+    const restK = e.op === "co_occur" ? REST : REST * 0.78;
+    const wk = Math.min(3, e.weight);
+    const f  = SPRING_K * wk * (d - restK);
+    a.fx += (f * dx) / d;
+    a.fy += (f * dy) / d;
+    b.fx -= (f * dx) / d;
+    b.fy -= (f * dy) / d;
+  }
+  // center pull
+  for (const n of nodes) {
+    n.fx += (GW/2 - n.x) * CENTER;
+    n.fy += (GH/2 - n.y) * CENTER;
+  }
+  // integrate
+  for (const n of nodes) {
+    if (n.pinned) { n.vx = 0; n.vy = 0; continue; }
+    n.vx = (n.vx + n.fx) * DAMP;
+    n.vy = (n.vy + n.fy) * DAMP;
+    n.x += n.vx;
+    n.y += n.vy;
+    // clamp inside viewbox
+    n.x = Math.max(36, Math.min(GW-36, n.x));
+    n.y = Math.max(36, Math.min(GH-36, n.y));
+  }
+}
+
+let reheatTicks = 200;
+function tickLoop() {
+  if (reheatTicks > 0) {
+    step();
+    reheatTicks--;
+    drawGraph();
+  }
+  requestAnimationFrame(tickLoop);
+}
+function reheat() { reheatTicks = Math.max(reheatTicks, 200); }
+
+/* ─────────────────────────────────────────────────────────────
+   GRAPH RENDER (SVG)
+   ───────────────────────────────────────────────────────────── */
+const SVG_NS = "http://www.w3.org/2000/svg";
+const $svg = document.getElementById("graph");
+
+// reusable defs (clip-path circles for the meme thumbnails)
+function ensureDefs() {
+  if ($svg.querySelector("defs")) return;
+  const defs = document.createElementNS(SVG_NS, "defs");
+  for (const m of MEMES) {
+    const cp = document.createElementNS(SVG_NS, "clipPath");
+    cp.setAttribute("id", `clip_${m.id}`);
+    const cir = document.createElementNS(SVG_NS, "circle");
+    cir.setAttribute("cx", 0); cir.setAttribute("cy", 0); cir.setAttribute("r", 26);
+    cp.appendChild(cir);
+    defs.appendChild(cp);
+  }
+  $svg.appendChild(defs);
+}
+
+function drawGraph() {
+  ensureDefs();
+  // clear existing nodes/edges but keep defs
+  [...$svg.querySelectorAll("g.layer")].forEach(g => g.remove());
+
+  // edges layer
+  const gEdges = document.createElementNS(SVG_NS, "g");
+  gEdges.setAttribute("class", "layer edges");
+  for (let i = 0; i < STATE.edges.length; i++) {
+    const e = STATE.edges[i];
+    const a = nodesById[e.from], b = nodesById[e.to];
+    if (!a || !b) continue;
+    const style = OP_STYLES[e.op] || OP_STYLES.co_occur;
+    const line = document.createElementNS(SVG_NS, "line");
+    line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+    line.setAttribute("stroke", style.color);
+    line.setAttribute("stroke-width", style.width + Math.min(2, Math.log2(1 + e.weight)));
+    if (style.dash !== "none") line.setAttribute("stroke-dasharray", style.dash);
+    line.setAttribute("opacity", "0.85");
+    gEdges.appendChild(line);
+
+    if (e.op !== "co_occur") {
+      // label
+      const lx = (a.x + b.x) / 2, ly = (a.y + b.y) / 2;
+      const lbl = document.createElementNS(SVG_NS, "text");
+      lbl.setAttribute("x", lx); lbl.setAttribute("y", ly);
+      lbl.setAttribute("text-anchor", "middle");
+      lbl.setAttribute("font-family", "Impact, sans-serif");
+      lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("letter-spacing", ".1em");
+      lbl.setAttribute("fill", style.color);
+      lbl.setAttribute("stroke", "#000");
+      lbl.setAttribute("stroke-width", "3");
+      lbl.setAttribute("paint-order", "stroke fill");
+      lbl.style.cursor = "pointer";
+      lbl.textContent = e.op;
+      lbl.addEventListener("click", () => {
+        if (confirm(`Delete edge: ${MEMES_BY_ID[e.from].name.toUpperCase()} —[${e.op}]→ ${MEMES_BY_ID[e.to].name.toUpperCase()} ?`)) {
+          removeEdge(STATE.edges.indexOf(e));
+        }
+      });
+      gEdges.appendChild(lbl);
+    }
+  }
+  $svg.appendChild(gEdges);
+
+  // nodes layer
+  const gNodes = document.createElementNS(SVG_NS, "g");
+  gNodes.setAttribute("class", "layer nodes");
+  for (const n of nodes) {
+    const m = MEMES_BY_ID[n.id];
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("transform", `translate(${n.x},${n.y})`);
+    g.setAttribute("data-id", n.id);
+    g.style.cursor = "grab";
+
+    // ring (shape-color)
+    const ring = document.createElementNS(SVG_NS, "circle");
+    ring.setAttribute("cx", 0); ring.setAttribute("cy", 0); ring.setAttribute("r", 30);
+    ring.setAttribute("fill", "#000");
+    ring.setAttribute("stroke", shapeColor(m.shape));
+    ring.setAttribute("stroke-width", 4);
+    g.appendChild(ring);
+
+    // image
+    const img = document.createElementNS(SVG_NS, "image");
+    img.setAttribute("href", m.image);
+    img.setAttribute("x", -26); img.setAttribute("y", -26);
+    img.setAttribute("width", 52); img.setAttribute("height", 52);
+    img.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    img.setAttribute("clip-path", `url(#clip_${m.id})`);
+    img.setAttribute("class", "node-img");
+    g.appendChild(img);
+
+    // glyph badge
+    const badge = document.createElementNS(SVG_NS, "circle");
+    badge.setAttribute("cx", 22); badge.setAttribute("cy", -22); badge.setAttribute("r", 10);
+    badge.setAttribute("fill", "#000");
+    badge.setAttribute("stroke", "#ffd400");
+    badge.setAttribute("stroke-width", 2);
+    g.appendChild(badge);
+    const glyph = document.createElementNS(SVG_NS, "text");
+    glyph.setAttribute("x", 22); glyph.setAttribute("y", -18);
+    glyph.setAttribute("text-anchor", "middle");
+    glyph.setAttribute("fill", "#ffd400");
+    glyph.setAttribute("font-size", 13);
+    glyph.setAttribute("font-family", "Helvetica, Arial");
+    glyph.textContent = m.glyph;
+    g.appendChild(glyph);
+
+    // name (below)
+    const lbl = document.createElementNS(SVG_NS, "text");
+    lbl.setAttribute("x", 0); lbl.setAttribute("y", 48);
+    lbl.setAttribute("text-anchor", "middle");
+    lbl.setAttribute("fill", "#fff");
+    lbl.setAttribute("stroke", "#000");
+    lbl.setAttribute("stroke-width", "2.5");
+    lbl.setAttribute("paint-order", "stroke fill");
+    lbl.setAttribute("font-family", "Impact, sans-serif");
+    lbl.setAttribute("letter-spacing", "0.06em");
+    lbl.setAttribute("font-size", "10");
+    lbl.textContent = m.name.toUpperCase();
+    g.appendChild(lbl);
+
+    // events
+    g.addEventListener("pointerdown", (e) => onPointerDown(e, n, g));
+    gNodes.appendChild(g);
+  }
+  $svg.appendChild(gNodes);
+}
+
+function shapeColor(shape) {
+  return {
+    circle:   "#3da3ff",
+    triangle: "#e63d3d",
+    square:   "#9affbb",
+    rectangle:"#9af0ff",
+    pentagon: "#ffd400",
+    hexagon:  "#c08bff",
+    star:     "#ffd400",
+    ellipse:  "#ff5cb6",
+  }[shape] || "#fff";
+}
+
+/* ─────────────────────────────────────────────────────────────
+   DRAG-TO-PAIR
+   ───────────────────────────────────────────────────────────── */
+let dragState = null;
+function onPointerDown(e, node, gEl) {
+  e.preventDefault();
+  const pt = svgPoint(e);
+  dragState = {
+    node, gEl, startX: pt.x, startY: pt.y,
+    offX: pt.x - node.x, offY: pt.y - node.y,
+    moved: false, target: null
+  };
+  node.pinned = true;
+  gEl.querySelector(".node-img").classList.add("drag-from");
+  gEl.style.cursor = "grabbing";
+  $svg.setPointerCapture(e.pointerId);
+
+  $svg.addEventListener("pointermove", onPointerMove);
+  $svg.addEventListener("pointerup",   onPointerUp,   { once: true });
+  $svg.addEventListener("pointercancel",onPointerUp, { once: true });
+}
+function onPointerMove(e) {
+  if (!dragState) return;
+  const pt = svgPoint(e);
+  const n  = dragState.node;
+  n.x = pt.x - dragState.offX;
+  n.y = pt.y - dragState.offY;
+  // find hover target (different node within radius)
+  let target = null;
+  for (const other of nodes) {
+    if (other === n) continue;
+    const dx = other.x - n.x, dy = other.y - n.y;
+    if (dx*dx + dy*dy < 56*56) { target = other; break; }
+  }
+  if (target !== dragState.target) {
+    if (dragState.target) {
+      const oldG = $svg.querySelector(`g[data-id="${dragState.target.id}"] .node-img`);
+      if (oldG) oldG.classList.remove("drop-target");
+    }
+    if (target) {
+      const newG = $svg.querySelector(`g[data-id="${target.id}"] .node-img`);
+      if (newG) newG.classList.add("drop-target");
+    }
+    dragState.target = target;
+  }
+  if (Math.abs(pt.x - dragState.startX) > 4 || Math.abs(pt.y - dragState.startY) > 4) {
+    dragState.moved = true;
+  }
+  drawGraph();
+}
+function onPointerUp(e) {
+  if (!dragState) return;
+  $svg.removeEventListener("pointermove", onPointerMove);
+
+  dragState.gEl.style.cursor = "grab";
+  const fromImg = dragState.gEl.querySelector(".node-img");
+  if (fromImg) fromImg.classList.remove("drag-from");
+  if (dragState.target) {
+    const dimg = $svg.querySelector(`g[data-id="${dragState.target.id}"] .node-img`);
+    if (dimg) dimg.classList.remove("drop-target");
+  }
+
+  if (dragState.target && dragState.moved) {
+    promptOperator(dragState.node.id, dragState.target.id);
+  }
+  dragState.node.pinned = false;
+  dragState = null;
+  reheat();
+}
+function svgPoint(e) {
+  const rect = $svg.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width  * GW;
+  const y = (e.clientY - rect.top)  / rect.height * GH;
+  return { x, y };
+}
+
+/* ─────────────────────────────────────────────────────────────
+   OPERATOR MODAL
+   ───────────────────────────────────────────────────────────── */
+const $opModal = document.getElementById("op-modal");
+let modalPair = null;
+
+function promptOperator(fromId, toId) {
+  modalPair = { fromId, toId };
+  document.getElementById("op-from").src = MEMES_BY_ID[fromId].image;
+  document.getElementById("op-to").src   = MEMES_BY_ID[toId].image;
+  $opModal.classList.add("show");
+}
+document.querySelectorAll(".op-modal .opb").forEach(b => {
+  b.onclick = () => {
+    if (!modalPair) return;
+    addEdge(modalPair.fromId, modalPair.toId, b.dataset.op, 1);
+    modalPair = null;
+    $opModal.classList.remove("show");
+    renderHistory();
+    reheat();
+    drawGraph();
+  };
+});
+document.getElementById("op-cancel").onclick = () => {
+  modalPair = null;
+  $opModal.classList.remove("show");
+};
+
+/* ─────────────────────────────────────────────────────────────
+   WIRE UP UI
+   ───────────────────────────────────────────────────────────── */
+const $input = document.getElementById("scene-input");
+document.getElementById("submit-btn").onclick = () => {
+  const s = $input.value.trim();
+  if (!s) { $input.focus(); return; }
+  const r = classifyScene(s);
+  // log a scene-arrived event for confused/unknown cases too
+  if (r.mode === "confused") {
+    STATE.history.push({ ts: Date.now(), scene: s, memeId: null, conf: r.picks[0].score, source: "confused" });
+    saveState();
+    renderHistory();
+  }
+  renderVerdict(s, r);
+};
+document.getElementById("random-btn").onclick = () => {
+  $input.value = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
+  document.getElementById("submit-btn").click();
+};
+$input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    document.getElementById("submit-btn").click();
+  }
+});
+
+const $examples = document.getElementById("examples");
+EXAMPLES.slice(0, 6).forEach(ex => {
+  const c = document.createElement("span");
+  c.className = "chip";
+  c.textContent = ex.length > 56 ? ex.slice(0,53)+"…" : ex;
+  c.title = ex;
+  c.onclick = () => { $input.value = ex; document.getElementById("submit-btn").click(); };
+  $examples.appendChild(c);
+});
+
+document.getElementById("reheat-btn").onclick = reheat;
+document.getElementById("clear-btn").onclick = () => {
+  if (!confirm("Clear all history and edges? This cannot be undone.")) return;
+  STATE = { history: [], edges: [], lastDeclared: null };
+  saveState();
+  renderHistory();
+  drawGraph();
+  $verdict.className = "verdict empty";
+  $verdict.innerHTML = `<div class="vlabel">CLEARED</div><div style="font-style:italic">memory wiped — start over.</div>`;
+};
+document.getElementById("export-btn").onclick = () => {
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meme_brain_${Date.now()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+document.getElementById("import-btn").onclick = () => {
+  const txt = prompt("Paste a meme_brain JSON export:");
+  if (!txt) return;
+  try {
+    const obj = JSON.parse(txt);
+    if (!obj.history || !obj.edges) throw new Error("missing keys");
+    STATE = obj;
+    saveState();
+    renderHistory();
+    reheat();
+    drawGraph();
+    alert("Imported.");
+  } catch (e) {
+    alert("Could not parse JSON: " + e.message);
+  }
+};
+
+/* ─────────────────────────────────────────────────────────────
+   BOOT
+   ───────────────────────────────────────────────────────────── */
+ensureDefs();
+renderHistory();
+drawGraph();
+reheat();
+requestAnimationFrame(tickLoop);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editor junk
+.vscode/
+.idea/
+*.swp
+*~
+
+# local exports the engine writes
+meme_brain_*.json
